@@ -23,7 +23,7 @@
 
 > Time resolution is 1 minute (timeline frames): 41.0–41.5 computes the 41–42 minute frames. Pings and spell casts are full-game totals, since the timeline has no ping/cast events.
 
-Full chart output example: [chart](screenshots/chart-v2.png)
+Exported PNG examples: [damage](screenshots/chart-damage.png) · [pings](screenshots/chart-pings.png) · [spell casts](screenshots/chart-casts.png)
 
 ## Settings
 Language can be switched in the panel's top-right dropdown; the choice is remembered. No other configuration needed.
