@@ -1,4 +1,4 @@
-// Teamfight Damage - Pengu Loader plugin v0.10.0
+// Teamfight Damage - Pengu Loader plugin v0.10.1
 // 在 League 客戶端內查詢特定時間段的對英雄傷害（物理/魔法/真實），
 // 資料走 LCU 本機接口，不需要 Riot API key。
 // 重點驗證對象：ARAM 大混亂（Mayhem / KIWI / queue 2400）這類公開 API
@@ -8,7 +8,7 @@
 // i18n：繁中/簡中/English/日本語/한국어，自動偵測客戶端語言，面板可切換。
 // 選角與遊戲進行中不顯示按鈕，避免干擾聊天與操作。
 
-const VERSION = '0.10.0';
+const VERSION = '0.10.1';
 const LOG = '[teamfight-damage]';
 
 let panel = null;
@@ -17,6 +17,7 @@ let selectedGameId = null;
 let championNames = null; // championId -> name
 let itemIconPaths = null; // itemId -> iconPath
 let itemComponents = {}; // itemId -> [組件 itemId]，重建裝備時扣組件用
+let itemCategories = {}; // itemId -> [分類]，辨識消耗品/飾品用
 let lastResult = null;
 let currentView = 'damage'; // damage | ping | casts // { rows, title, subtitle, kind }
 let currentDetailGameId = null; // 使用者目前在客戶端開啟的對戰詳情
@@ -484,6 +485,7 @@ async function loadStaticData() {
         for (const it of data) {
           if (it.iconPath) itemIconPaths[it.id] = it.iconPath;
           if (Array.isArray(it.from) && it.from.length) itemComponents[it.id] = it.from;
+          if (Array.isArray(it.categories)) itemCategories[it.id] = it.categories;
         }
       }
       console.log(LOG, `items.json 載入：圖示 ${Object.keys(itemIconPaths).length} 件，合成樹 ${Object.keys(itemComponents).length} 件`);
@@ -546,16 +548,45 @@ function reconstructItems(frames, endTimestampMs, participants) {
         for (const compId of itemComponents[ev.itemId] || []) {
           if (removeOne(list, compId)) consumed.push(compId);
         }
+        // 消耗品（藥劑等）在裝備欄滿格時購買會自動消耗、不佔格，
+        // timeline 不一定有對應 DESTROYED；若照單全收，後期買的藥劑
+        // 會把清單撐過 7 格，截斷時反而丟掉最早完成的裝備。
+        const cats = itemCategories[ev.itemId] || [];
+        const isConsumable = cats.includes('Consumable') || [2138, 2139, 2140].includes(ev.itemId);
+        const heldNonTrinket = list.filter(id => !(itemCategories[id] || []).includes('Trinket')).length;
+        // 轉化已補上新件時，隨後的 PURCHASED 不要重複加入
+        if ([3040, 3042, 3043, 3120, 3121, 3123].includes(ev.itemId) && list.includes(ev.itemId)) break;
+        if (isConsumable && heldNonTrinket >= 6) {
+          stack.push({ itemId: ev.itemId, consumed, autoConsumed: true });
+          break;
+        }
         list.push(ev.itemId);
         stack.push({ itemId: ev.itemId, consumed });
         break;
       }
       case 'ITEM_SOLD':
-      case 'ITEM_DESTROYED':
         sawItemEvent = true;
         removeOne(list, ev.itemId);
         dropStackEntry(stack, ev.itemId);
         break;
+      case 'ITEM_DESTROYED': {
+        sawItemEvent = true;
+        // 水滴系疊滿自動轉化（魔宗→魔劍、大天使→熾天使、冬之降臨→凜冬之臨）：
+        // timeline 可能只有舊件 DESTROYED、沒有新件 PURCHASED，
+        // 直接移除會讓這件前中期就完成的裝備在後期查詢消失。
+        const TRANSFORM = { 3003: 3040, 3004: 3042, 3005: 3043, 3118: 3120, 3119: 3121, 3122: 3123 };
+        const upgraded = TRANSFORM[ev.itemId];
+        const idx = list.indexOf(ev.itemId);
+        if (upgraded && idx >= 0) {
+          list[idx] = upgraded;
+          dropStackEntry(stack, ev.itemId);
+          stack.push({ itemId: upgraded, consumed: [] });
+        } else {
+          removeOne(list, ev.itemId);
+          dropStackEntry(stack, ev.itemId);
+        }
+        break;
+      }
       case 'ITEM_UNDO': {
         // 語意：beforeId = 撤銷前持有的裝備，afterId = 撤銷後得到的裝備。
         // 撤銷購買：before=該裝備, after=0；撤銷出售：before=0, after=該裝備；
@@ -581,8 +612,14 @@ function reconstructItems(frames, endTimestampMs, participants) {
   for (const pid of Object.keys(inventory)) {
     const list = inventory[pid];
     if (list.length > 7) {
-      const trinket = list.filter(id => TRINKETS.includes(id)).slice(-1);
-      const rest = list.filter(id => !TRINKETS.includes(id)).slice(-(7 - trinket.length));
+      // 先丟消耗品，絕不為了藥劑丟掉完成裝備
+      const isCons = id => (itemCategories[id] || []).includes('Consumable') || [2138, 2139, 2140].includes(id);
+      let trimmed = [...list];
+      for (let i = trimmed.length - 1; i >= 0 && trimmed.length > 7; i--) {
+        if (isCons(trimmed[i])) trimmed.splice(i, 1);
+      }
+      const trinket = trimmed.filter(id => TRINKETS.includes(id)).slice(-1);
+      const rest = trimmed.filter(id => !TRINKETS.includes(id)).slice(-(7 - trinket.length));
       inventory[pid] = [...rest, ...trinket];
       console.warn(LOG, `participant ${pid} 重建裝備超過 7 格（${list.length}），已截斷`, list);
     }
