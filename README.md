@@ -6,7 +6,7 @@ Pengu Loader plugin that shows champion damage (physical / magic / true) for a c
 
 ## Features
 
-- Entry button on the match detail page (right side), or `Ctrl+Shift+D`; the match is detected automatically, no gameId input needed
+- Entry button on the match detail page (right side); the match is detected automatically, no gameId input needed
 - Pick any minute range, e.g. `14`–`15`, or `41.0`–`41.5` (frames are 1 minute apart, so this computes frames 41–42)
 - Damage dealt to champions or damage taken
 - Items shown are those held at the end of the segment, rebuilt from buy/sell events
