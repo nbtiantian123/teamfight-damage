@@ -29,7 +29,6 @@ A Pengu Loader plugin that shows champion damage dealt in a **chosen time segmen
 1. Put the `teamfight-damage` folder into Pengu Loader's plugins folder and restart the client.
 2. Open any match's detail page and click the "Teamfight Damage" button on the right.
 3. Adjust the start/end minutes and press Query; switch tabs for pings and spell casts.
-4. `Ctrl+Shift+D` toggles the panel.
 
 The panel and entry button hide automatically during champ select and in game, and never interfere with chat typing or gameplay.
 
