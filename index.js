@@ -4,11 +4,11 @@
 // 重點驗證對象：ARAM 大混亂（Mayhem / KIWI / queue 2400）這類公開 API
 // 不支援的模式，LCU 的 game-timelines 是否仍回傳每分鐘 damageStats。
 //
-// 入口：對戰詳情頁右側「團戰傷害查詢」按鈕，或 Ctrl+Shift+D。
+// 入口：對戰詳情頁右側「團戰傷害查詢」按鈕。
 // i18n：繁中/簡中/English/日本語/한국어，自動偵測客戶端語言，面板可切換。
 // 選角與遊戲進行中不顯示按鈕，避免干擾聊天與操作。
 
-const VERSION = '0.10.1';
+const VERSION = '0.10.2';
 const LOG = '[teamfight-damage]';
 
 let panel = null;
@@ -1671,22 +1671,7 @@ export function init(context) {
 }
 
 export function load() {
-  console.log(LOG, `loaded v${VERSION}（入口在對戰詳情頁，或 Ctrl+Shift+D）`);
-  // 快捷鍵最先註冊，後面任何一步出錯都不影響它
-  window.addEventListener('keydown', (e) => {
-    const isD = e.code === 'KeyD' || (e.key && e.key.toLowerCase() === 'd');
-    if (e.ctrlKey && e.shiftKey && isD) {
-      e.preventDefault();
-      console.log(LOG, 'Ctrl+Shift+D 觸發');
-      try {
-        if (currentDetailGameId && (!panel || panel.style.display === 'none')) {
-          openForGame(currentDetailGameId);
-        } else {
-          togglePanel();
-        }
-      } catch (err) { console.error(LOG, '面板開啟失敗', err); }
-    }
-  });
+  console.log(LOG, `loaded v${VERSION}（入口在對戰詳情頁）`);
   installFetchHook();
   detectClientLocale().catch(() => {});
   // 詳情頁可能被客戶端重繪：定時確認入口按鈕還在
