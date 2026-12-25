@@ -1,4 +1,4 @@
-// Teamfight Damage - Pengu Loader plugin v0.10.1
+// Teamfight Damage - Pengu Loader plugin v0.10.2
 // 在 League 客戶端內查詢特定時間段的對英雄傷害（物理/魔法/真實），
 // 資料走 LCU 本機接口，不需要 Riot API key。
 // 重點驗證對象：ARAM 大混亂（Mayhem / KIWI / queue 2400）這類公開 API
@@ -8,7 +8,7 @@
 // i18n：繁中/簡中/English/日本語/한국어，自動偵測客戶端語言，面板可切換。
 // 選角與遊戲進行中不顯示按鈕，避免干擾聊天與操作。
 
-const VERSION = '0.10.1';
+const VERSION = '0.10.2';
 const LOG = '[teamfight-damage]';
 
 let panel = null;
@@ -77,16 +77,21 @@ function participantFrame(frame, participantId) {
 // end 取不早於 endMin 的第一幀（ceil），確保區間內的團戰被涵蓋。
 // timeline 每分鐘一幀，所以 41.0-41.5 實際計算的是 41-42 幀之間，
 // 畫面上會明示實際幀區間，不假裝有半分鐘解析度。
+// SGP 幀時間戳常略超過整分鐘（例如 10 分幀是 600312ms）：給 2 秒容差，
+// 整分鐘邊界後 2 秒內的幀視為該分鐘幀，否則 floor 會退回前一分鐘
+//（查詢 10-11 卻算成 9.0-10.8 的 bug）。顯示仍用實際時間戳。
+const FRAME_EPSILON_MS = 2000;
 function findFrames(frames, startMin, endMin) {
   if (!frames.length) return null;
-  const minute = f => (f.timestamp || 0) / 60000;
+  const startMs = startMin * 60000 + FRAME_EPSILON_MS;
+  const endMs = endMin * 60000 - FRAME_EPSILON_MS;
   let startIdx = 0;
   for (let i = frames.length - 1; i >= 0; i--) {
-    if (minute(frames[i]) <= startMin) { startIdx = i; break; }
+    if ((frames[i].timestamp || 0) <= startMs) { startIdx = i; break; }
   }
   let endIdx = frames.length - 1;
   for (let i = 0; i < frames.length; i++) {
-    if (minute(frames[i]) >= endMin) { endIdx = i; break; }
+    if ((frames[i].timestamp || 0) >= endMs) { endIdx = i; break; }
   }
   if (endIdx <= startIdx) {
     if (endIdx + 1 < frames.length) endIdx += 1;
