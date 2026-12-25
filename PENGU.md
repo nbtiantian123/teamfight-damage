@@ -19,7 +19,7 @@
 1. Open any match from your match history — the detail page with the scoreboard.
 2. Look at the **empty area on the right side** of the page: there is a gold **Teamfight Damage** button ([see screenshot](screenshots/entry-v2.png)). Click it; the plugin detects this match automatically.
 3. Adjust the start/end minutes and press **Query**, or switch to the **Pings** ([screenshot](screenshots/pings-v2.png)) / **Spell Casts** ([screenshot](screenshots/casts-v2.png)) tabs.
-4. `Ctrl+Shift+D` toggles the panel. It hides automatically during champ select and in game.
+The panel hides automatically during champ select and in game.
 
 > Time resolution is 1 minute (timeline frames): 41.0–41.5 computes the 41–42 minute frames. Pings and spell casts are full-game totals, since the timeline has no ping/cast events.
 
