@@ -8,7 +8,7 @@
 // i18n：繁中/簡中/English/日本語/한국어，自動偵測客戶端語言，面板可切換。
 // 選角與遊戲進行中不顯示按鈕，避免干擾聊天與操作。
 
-const VERSION = '0.10.2';
+const VERSION = '0.10.1';
 const LOG = '[teamfight-damage]';
 
 let panel = null;
